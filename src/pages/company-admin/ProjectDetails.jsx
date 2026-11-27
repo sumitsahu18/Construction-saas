@@ -6,9 +6,10 @@ import {
     ArrowLeft, Plus, Briefcase, MapPin, Calendar, HardHat,
     DollarSign, Edit, Trash2, Clock, CheckCircle2, AlertCircle,
     Loader, ChevronRight, LayoutGrid, List, Search, Filter, AlertTriangle, Users, FileText, TrendingUp, ChevronDown, MessageSquare, ShoppingCart,
-    CheckCircle, Flag, UserCheck, User, ClipboardList, Image as ImageIcon, X, Phone, Mail, Eye, Check
+    CheckCircle, Flag, UserCheck, User, ClipboardList, Image as ImageIcon, X, Phone, Mail, Eye, Check, PenTool, Upload, Download
 } from 'lucide-react';
-import api from '../../utils/api';
+import api, { getServerUrl } from '../../utils/api';
+import DrawingViewer from './DrawingViewer';
 
 import DeficiencyModal from '../../components/deficiencies/DeficiencyModal';
 import Modal from '../../components/Modal';
@@ -108,6 +109,73 @@ const ProjectDetails = () => {
     const [tasksLoading, setTasksLoading] = useState(false);
     const [taskSearch, setTaskSearch] = useState('');
     const [expandedTasks, setExpandedTasks] = useState(new Set());
+
+    // Plans states (Everything related to one project on one page)
+    const [plans, setPlans] = useState([]);
+    const [plansLoading, setPlansLoading] = useState(false);
+    const [selectedDrawing, setSelectedDrawing] = useState(null);
+    const [selectedVersion, setSelectedVersion] = useState(null);
+    const [isFullViewerOpen, setIsFullViewerOpen] = useState(false);
+    const [isUploadPlanOpen, setIsUploadPlanOpen] = useState(false);
+    const [planUploading, setPlanUploading] = useState(false);
+    const [planFormData, setPlanFormData] = useState({ title: '', drawingNumber: '', category: 'architectural', file: null });
+
+    const fetchProjectPlans = async () => {
+        setPlansLoading(true);
+        try {
+            const res = await api.get(`/drawings?projectId=${projectId}`);
+            setPlans(res.data || []);
+        } catch (err) {
+            console.error('Error fetching project plans:', err);
+        } finally {
+            setPlansLoading(false);
+        }
+    };
+
+    const handleUploadPlan = async (e) => {
+        e.preventDefault();
+        if (!planFormData.file || !planFormData.title) {
+            alert('Please provide a title and select a file');
+            return;
+        }
+        try {
+            setPlanUploading(true);
+            const data = new FormData();
+            data.append('projectId', projectId);
+            data.append('title', planFormData.title);
+            data.append('drawingNumber', planFormData.drawingNumber || 'P-1');
+            data.append('category', planFormData.category || 'architectural');
+            data.append('file', planFormData.file);
+
+            await api.post('/drawings', data);
+            setIsUploadPlanOpen(false);
+            setPlanFormData({ title: '', drawingNumber: '', category: 'architectural', file: null });
+            fetchProjectPlans();
+        } catch (err) {
+            console.error('Error uploading plan:', err);
+            alert(err.response?.data?.message || 'Failed to upload plan');
+        } finally {
+            setPlanUploading(false);
+        }
+    };
+
+    const handleOpenPlanViewer = (plan) => {
+        setSelectedDrawing(plan);
+        const ver = (plan.versions && plan.versions.length > 0) ? plan.versions[plan.versions.length - 1] : null;
+        setSelectedVersion(ver);
+        setIsFullViewerOpen(true);
+    };
+
+    const handleDeletePlan = async (drawingId) => {
+        if (!window.confirm('Are you sure you want to delete this plan?')) return;
+        try {
+            await api.delete(`/drawings/${drawingId}`);
+            fetchProjectPlans();
+        } catch (err) {
+            console.error('Error deleting plan:', err);
+            alert(err.response?.data?.message || 'Failed to delete plan');
+        }
+    };
 
     // Deficiencies states
     const [projectDeficiencies, setProjectDeficiencies] = useState([]);
@@ -802,29 +870,23 @@ const ProjectDetails = () => {
 
                         <div className="flex items-center gap-2 justify-end shrink-0">
                             <button
-                                onClick={() => navigate(`${user?.role === 'CLIENT' ? '/client-portal' : '/company-admin'}/drawings?projectId=${projectId}`)}
+                                onClick={() => {
+                                    setActiveTab('plans');
+                                    fetchProjectPlans();
+                                }}
                                 className="shrink-0 bg-white/10 hover:bg-white/20 text-white px-3 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all backdrop-blur-md flex items-center gap-2 border border-white/20">
-                                <FileText size={16} className="text-blue-400" />
-                                View Drawings
+                                <PenTool size={16} className="text-blue-400" />
+                                Project Plans
                             </button>
 
-                            {/* Create Job CTA - Hidden for Foreman/Worker/Client */}
+                            {/* Create Job CTA */}
                             {['COMPANY_OWNER', 'PM'].includes(user?.role) && (
-                                <>
-                                    <button
-                                        onClick={() => setIsPostingUpdate(true)}
-                                        className="shrink-0 bg-white/10 hover:bg-white/20 text-white px-3 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all backdrop-blur-md flex items-center gap-2 border border-white/20"
-                                    >
-                                        <MessageSquare size={16} className="text-emerald-400" />
-                                        Client Update
-                                    </button>
-                                    <button
-                                        onClick={() => navigate(`/company-admin/projects/${projectId}/jobs/new`)}
-                                        className="shrink-0 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all shadow-xl shadow-blue-900/50 flex items-center gap-2 border border-blue-500/50">
-                                        <Plus size={16} />
-                                        Create
-                                    </button>
-                                </>
+                                <button
+                                    onClick={() => navigate(`/company-admin/projects/${projectId}/jobs/new`)}
+                                    className="shrink-0 bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-xl font-black text-[11px] uppercase tracking-widest transition-all shadow-xl shadow-blue-900/50 flex items-center gap-2 border border-blue-500/50">
+                                    <Plus size={16} />
+                                    Create
+                                </button>
                             )}
                         </div>
                     </div>
@@ -835,18 +897,20 @@ const ProjectDetails = () => {
             <div className="flex gap-2 bg-slate-100/50 p-1.5 rounded-2xl border border-slate-100 overflow-x-auto no-scrollbar">
                 {[
                     { id: 'overview', label: 'Overview', icon: LayoutGrid },
-                    user?.role !== 'WORKER' && { id: 'pos', label: 'Purchase Orders', icon: ShoppingCart },
+                    { id: 'plans', label: 'Plans', icon: PenTool },
                     { id: 'tasks', label: 'Tasks', icon: ClipboardList },
                     { id: 'deficiencies', label: 'Deficiencies', icon: AlertTriangle },
-                    { id: 'contacts', label: 'Contacts', icon: Users },
-                    { id: 'documents', label: 'Store Doc', icon: FileText },
-                    { id: 'notes', label: 'Notes', icon: MessageSquare },
-                    { id: 'updates', label: 'Client Updates', icon: MessageSquare },
-                ].filter(Boolean).map((tab) => (
+                    { id: 'contacts', label: 'Team', icon: Users },
+                    { id: 'notes', label: 'Comments & Notes', icon: MessageSquare },
+                    { id: 'documents', label: 'Documents', icon: FileText },
+                ].map((tab) => (
                     <button
                         key={tab.id}
                         onClick={async () => {
                             setActiveTab(tab.id);
+                            if (tab.id === 'plans') {
+                                fetchProjectPlans();
+                            }
                             if (tab.id === 'tasks' && projectTasks.length === 0) {
                                 setTasksLoading(true);
                                 try {
@@ -872,9 +936,9 @@ const ProjectDetails = () => {
                     >
                         <tab.icon size={16} />
                         {tab.label}
-                        {tab.id === 'pos' && projectPOs.length > 0 && (
-                            <span className={`px-1.5 py-0.5 rounded-md text-[8px] ${activeTab === 'pos' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-500'}`}>
-                                {projectPOs.length}
+                        {tab.id === 'plans' && plans.length > 0 && (
+                            <span className={`px-1.5 py-0.5 rounded-md text-[8px] ${activeTab === 'plans' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-500'}`}>
+                                {plans.length}
                             </span>
                         )}
                         {tab.id === 'tasks' && projectTasks.length > 0 && (
@@ -1815,330 +1879,247 @@ const ProjectDetails = () => {
             </Modal>
         )}
 
-            {activeTab === 'pos' && (
-                <div className="space-y-8 animate-fade-in">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                        <FinancialCard
-                            label="Total Budget"
-                            value={`$${(financials?.totalBudget || 0).toLocaleString()}`}
-                            icon={DollarSign}
-                            color="blue"
-                        />
-                        <FinancialCard
-                            label="Total PO Cost"
-                            value={`$${(financials?.totalPoCost || 0).toLocaleString()}`}
-                            icon={ShoppingCart}
-                            color="orange"
-                            subtext={`${financials?.poCount || 0} Purchase Orders`}
-                        />
-                        <FinancialCard
-                            label="Remaining"
-                            value={`$${(financials?.remainingBudget || 0).toLocaleString()}`}
-                            icon={DollarSign}
-                            color={financials?.remainingBudget < 0 ? 'red' : 'emerald'}
-                        />
-                        <FinancialCard
-                            label="Utilization"
-                            value={`${financials?.utilizationPercentage || 0}%`}
-                            icon={TrendingUp}
-                            color={financials?.utilizationPercentage > 90 ? 'orange' : 'blue'}
-                        />
+            {/* ── Plans Tab ── */}
+            {activeTab === 'plans' && (
+                <div className="space-y-6 animate-fade-in">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 className="text-xl font-black text-slate-900">Project Plans & Blueprints</h3>
+                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">
+                                Upload plans, view blueprints, and add team annotations & comments
+                            </p>
+                        </div>
+                        {['SUPER_ADMIN', 'COMPANY_OWNER', 'PM', 'FOREMAN'].includes(user?.role) && (
+                            <button
+                                onClick={() => {
+                                    setPlanFormData({ title: '', drawingNumber: '', category: 'architectural', file: null });
+                                    setIsUploadPlanOpen(true);
+                                }}
+                                className="flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition shadow-xl shadow-blue-200"
+                            >
+                                <Upload size={16} /> Upload Plan
+                            </button>
+                        )}
                     </div>
 
-                    <div className="bg-white rounded-[40px] shadow-sm border border-slate-200/60 overflow-hidden">
-                        <div className="p-8 border-b border-slate-100 flex justify-between items-center">
-                            <div>
-                                <h3 className="text-lg font-black text-slate-900 tracking-tight">Purchase Orders</h3>
-                                <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mt-1">Direct material procurement for this project</p>
+                    {plansLoading ? (
+                        <div className="flex justify-center py-20">
+                            <div className="w-8 h-8 border-4 border-blue-600/10 border-t-blue-600 rounded-full animate-spin" />
+                        </div>
+                    ) : plans.length === 0 ? (
+                        <div className="bg-white rounded-[40px] border border-slate-200/60 p-16 text-center">
+                            <div className="w-20 h-20 bg-blue-50 text-blue-600 rounded-[28px] flex items-center justify-center mx-auto mb-4 border border-blue-100">
+                                <PenTool size={36} />
                             </div>
-                            {['COMPANY_OWNER', 'PM', 'FOREMAN', 'SUPER_ADMIN'].includes(user?.role) && (
+                            <h4 className="text-lg font-black text-slate-900 mb-1">No Plans Uploaded Yet</h4>
+                            <p className="text-sm font-medium text-slate-500 max-w-md mx-auto mb-6">
+                                Upload blueprints and plans for this project. Team members can view, annotate, and comment on them directly.
+                            </p>
+                            {['SUPER_ADMIN', 'COMPANY_OWNER', 'PM', 'FOREMAN'].includes(user?.role) && (
                                 <button
-                                    onClick={() => navigate('/company-admin/purchase-orders/new', { state: { projectId } })}
-                                    className="bg-blue-600 text-white px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2 hover:bg-blue-700 transition shadow-lg shadow-blue-200"
+                                    onClick={() => {
+                                        setPlanFormData({ title: '', drawingNumber: '', category: 'architectural', file: null });
+                                        setIsUploadPlanOpen(true);
+                                    }}
+                                    className="inline-flex items-center gap-2 bg-blue-600 text-white px-6 py-3 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition shadow-lg shadow-blue-200"
                                 >
-                                    <Plus size={16} /> New PO
+                                    <Upload size={16} /> Upload First Plan
                                 </button>
                             )}
                         </div>
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left">
-                                <thead>
-                                    <tr className="bg-slate-50 border-b border-slate-100 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                                        <th className="px-8 py-4">PO Number</th>
-                                        <th className="px-8 py-4">Vendor</th>
-                                        <th className="px-8 py-4">Status</th>
-                                        <th className="px-8 py-4 text-right">Amount</th>
-                                        <th className="px-8 py-4 text-right">Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-50">
-                                    {projectPOs.length === 0 ? (
-                                        <tr>
-                                            <td colSpan="5" className="px-8 py-20 text-center">
-                                                <div className="flex flex-col items-center gap-3 text-slate-300">
-                                                    <ShoppingCart size={40} className="opacity-30" />
-                                                    <p className="font-bold uppercase tracking-widest text-[11px]">No purchase orders yet</p>
+                    ) : (
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {plans.map((plan) => {
+                                const latestVersion = plan.versions?.[plan.versions.length - 1];
+                                return (
+                                    <div
+                                        key={plan._id}
+                                        className="bg-white rounded-3xl border border-slate-200/80 p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
+                                    >
+                                        <div>
+                                            <div className="flex items-start justify-between gap-3 mb-4">
+                                                <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shrink-0">
+                                                    <FileText size={24} />
                                                 </div>
-                                            </td>
-                                        </tr>
-                                    ) : projectPOs.map(po => (
-                                        <tr key={po._id} className="hover:bg-slate-50/50 transition-colors group">
-                                            <td className="px-8 py-4 font-black text-slate-900 text-sm">{po.poNumber}</td>
-                                            <td className="px-8 py-4">
-                                                <p className="font-bold text-slate-700 text-sm">{po.vendorName}</p>
-                                                <p className="text-[10px] text-slate-400 font-bold uppercase">{po.vendorEmail}</p>
-                                            </td>
-                                            <td className="px-8 py-4">
-                                                <span className={`px-2.5 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border ${po.status === 'Approved' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' :
-                                                    po.status === 'Pending Approval' ? 'bg-orange-50 text-orange-700 border-orange-100' :
-                                                        'bg-slate-100 text-slate-600 border-slate-200'
-                                                    }`}>
-                                                    {po.status}
-                                                </span>
-                                            </td>
-                                            <td className="px-8 py-4 text-right font-black text-slate-900 text-sm">
-                                                ${po.totalAmount?.toLocaleString()}
-                                            </td>
-                                            <td className="px-8 py-4 text-right">
-                                                <button
-                                                    onClick={() => navigate(`/company-admin/purchase-orders/${po._id}`)}
-                                                    className="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-all"
+                                                <div className="flex items-center gap-2">
+                                                    <span className="px-3 py-1 bg-slate-100 text-slate-600 text-[10px] font-black uppercase tracking-widest rounded-full">
+                                                        {plan.category || 'General'}
+                                                    </span>
+                                                    {plan.drawingNumber && (
+                                                        <span className="px-3 py-1 bg-blue-50 text-blue-700 text-[10px] font-black uppercase tracking-widest rounded-full border border-blue-100">
+                                                            #{plan.drawingNumber}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <h4 className="font-black text-slate-900 text-base mb-1 group-hover:text-blue-600 transition truncate" title={plan.title}>
+                                                {plan.title}
+                                            </h4>
+                                            <p className="text-xs font-bold text-slate-400 mb-4">
+                                                Version {latestVersion?.versionNumber || 1} • {new Date(plan.updatedAt || plan.createdAt).toLocaleDateString()}
+                                            </p>
+                                        </div>
+
+                                        <div className="pt-4 border-t border-slate-100 flex items-center gap-2">
+                                            <button
+                                                onClick={() => handleOpenPlanViewer(plan)}
+                                                className="flex-1 flex items-center justify-center gap-2 py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black text-xs uppercase tracking-wider transition shadow-sm"
+                                            >
+                                                <PenTool size={14} /> Open & Annotate
+                                            </button>
+
+                                            {latestVersion?.fileUrl && (
+                                                <a
+                                                    href={getServerUrl(latestVersion.fileUrl)}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    download
+                                                    className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition"
+                                                    title="Download File"
                                                 >
-                                                    <ChevronRight size={18} />
+                                                    <Download size={16} />
+                                                </a>
+                                            )}
+
+                                            {['SUPER_ADMIN', 'COMPANY_OWNER', 'PM'].includes(user?.role) && (
+                                                <button
+                                                    onClick={() => handleDeletePlan(plan._id)}
+                                                    className="p-2.5 bg-slate-100 hover:bg-red-50 text-slate-400 hover:text-red-500 rounded-xl transition"
+                                                    title="Delete Plan"
+                                                >
+                                                    <Trash2 size={16} />
                                                 </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {activeTab === 'updates' && (
-                <div className="space-y-8 animate-fade-in">
-                    {/* Updates Timeline */}
-                    <div className="space-y-6">
-                        {updates.length > 0 ? (
-                            <div className="space-y-6">
-                                <div className="bg-white p-8 rounded-[40px] shadow-sm border border-slate-200/60 flex items-center justify-between">
-                                    <div>
-                                        <h3 className="text-xl font-black text-slate-900 tracking-tight">Communication Logs</h3>
-                                        <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mt-1">Direct updates posted for the client</p>
-                                    </div>
-                                    {['COMPANY_OWNER', 'PM'].includes(user?.role) && (
-                                        <button
-                                            onClick={() => setIsPostingUpdate(true)}
-                                            className="bg-emerald-600 text-white px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2 hover:bg-emerald-700 transition shadow-lg shadow-emerald-200"
-                                        >
-                                            <Plus size={16} /> New Update
-                                        </button>
-                                    )}
-                                </div>
-                                {updates.map((update, idx) => (
-                                    <div key={update._id} className="bg-white p-8 rounded-[40px] shadow-sm border border-slate-200/60 relative group animate-fade-in" style={{ animationDelay: `${idx * 50}ms` }}>
-                                        <div className="flex items-start gap-6">
-                                            <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-600 shrink-0 border border-blue-100 shadow-sm shadow-blue-100">
-                                                <MessageSquare size={24} />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center justify-between mb-3">
-                                                    <h4 className="text-xl font-black text-slate-900 tracking-tight truncate">{update.title}</h4>
-                                                    <div className="flex items-center gap-3 shrink-0">
-                                                        {!update.isVisibleToClient && (
-                                                            <span className="px-2 py-1 bg-slate-100 text-slate-500 rounded-lg text-[8px] font-black uppercase tracking-widest border border-slate-200">Internal Only</span>
-                                                        )}
-                                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-100">
-                                                            <Calendar size={12} className="text-blue-500" />
-                                                            {new Date(update.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <p className="text-slate-600 font-bold leading-relaxed whitespace-pre-wrap text-sm">{update.description}</p>
-
-                                                {update.images && update.images.length > 0 && (
-                                                    <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
-                                                        {update.images.map((img, i) => (
-                                                            <div key={i} className="aspect-square rounded-2xl overflow-hidden border border-slate-100 shadow-sm relative group/img">
-                                                                <img src={img} className="w-full h-full object-cover group-hover/img:scale-110 transition-transform duration-500" alt="Update" />
-                                                                <a
-                                                                    href={img}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center"
-                                                                >
-                                                                    <ImageIcon size={20} className="text-white" />
-                                                                </a>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                )}
-                                                <div className="mt-6 pt-5 border-t border-slate-50 flex items-center justify-between">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="w-8 h-8 rounded-xl bg-slate-900 text-[10px] font-black text-white flex items-center justify-center uppercase shadow-lg shadow-slate-200">
-                                                            {update.createdBy?.fullName?.charAt(0) || 'S'}
-                                                        </div>
-                                                        <div className="flex flex-col">
-                                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.1em] leading-none mb-1">Posted By</span>
-                                                            <span className="text-xs font-bold text-slate-900">{update.createdBy?.fullName || 'Project Manager'}</span>
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex items-center gap-2">
-                                                        <div className={`w-2 h-2 rounded-full ${update.isVisibleToClient ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                                                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                                                            {update.isVisibleToClient ? 'Client Visible' : 'Internal Only'}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                            )}
                                         </div>
                                     </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="bg-white p-20 rounded-[40px] border border-slate-200/60 text-center">
-                                <div className="flex items-center justify-between mb-8 text-left">
-                                    <div>
-                                        <h3 className="text-xl font-black text-slate-900 tracking-tight">Communication Logs</h3>
-                                        <p className="text-slate-400 text-[10px] font-black uppercase tracking-widest mt-1">Direct updates posted for the client</p>
-                                    </div>
-                                    {['COMPANY_OWNER', 'PM'].includes(user?.role) && (
-                                        <button
-                                            onClick={() => setIsPostingUpdate(true)}
-                                            className="bg-emerald-600 text-white px-6 py-3 rounded-xl font-black text-[10px] uppercase tracking-widest flex items-center gap-2 hover:bg-emerald-700 transition shadow-lg shadow-emerald-200"
-                                        >
-                                            <Plus size={16} /> New Update
-                                        </button>
-                                    )}
-                                </div>
-                                <div className="py-20">
-                                    <div className="w-20 h-20 bg-slate-50 rounded-[30px] flex items-center justify-center mx-auto mb-6 border border-slate-100">
-                                        <MessageSquare size={32} className="text-slate-200" />
-                                    </div>
-                                    <p className="text-slate-300 font-bold uppercase tracking-widest text-[11px] max-w-[200px] mx-auto leading-relaxed">No updates have been posted for this project yet</p>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
             )}
 
-            {/* Post Client Update Modal */}
-            {isPostingUpdate && (
+            {/* Upload Plan Modal */}
+            {isUploadPlanOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4">
-                    <div className="bg-white rounded-[40px] w-full max-w-xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
-                        <div className="p-10">
-                            <h3 className="text-3xl font-black text-slate-900 tracking-tight mb-2">Post Project Update</h3>
-                            <p className="text-slate-500 font-medium mb-8">This update will be visible to the client on their dashboard.</p>
-
-                            <form onSubmit={handlePostUpdate} className="space-y-6">
+                    <div className="bg-white rounded-[32px] w-full max-w-lg shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="p-8">
+                            <div className="flex items-center justify-between mb-6">
                                 <div>
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Update Title</label>
+                                    <h3 className="text-2xl font-black text-slate-900 tracking-tight">Upload Project Plan</h3>
+                                    <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-1">PDF or blueprint drawing file</p>
+                                </div>
+                                <button
+                                    onClick={() => setIsUploadPlanOpen(false)}
+                                    className="p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition"
+                                >
+                                    <X size={20} />
+                                </button>
+                            </div>
+
+                            <form onSubmit={handleUploadPlan} className="space-y-4">
+                                <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Plan Title *</label>
                                     <input
                                         type="text"
                                         required
-                                        placeholder="e.g. Foundation Pour Completed"
-                                        value={newUpdate.title}
-                                        onChange={e => setNewUpdate({ ...newUpdate, title: e.target.value })}
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 font-bold text-slate-700 outline-none focus:border-blue-500 transition-all"
+                                        placeholder="e.g. Ground Floor Architectural Layout"
+                                        value={planFormData.title}
+                                        onChange={e => setPlanFormData({ ...planFormData, title: e.target.value })}
+                                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 font-bold text-slate-700 outline-none focus:border-blue-500 transition-all text-sm"
                                     />
                                 </div>
-                                <div>
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Description</label>
-                                    <textarea
-                                        required
-                                        rows={4}
-                                        placeholder="Briefly explain what was achieved today..."
-                                        value={newUpdate.description}
-                                        onChange={e => setNewUpdate({ ...newUpdate, description: e.target.value })}
-                                        className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 font-bold text-slate-700 outline-none focus:border-blue-500 transition-all resize-none"
-                                    />
-                                </div>
-                                <div className="grid grid-cols-2 gap-6">
+
+                                <div className="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 block">Date</label>
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Drawing / Sheet #</label>
                                         <input
-                                            type="date"
-                                            required
-                                            value={newUpdate.date}
-                                            onChange={e => setNewUpdate({ ...newUpdate, date: e.target.value })}
-                                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 font-bold text-slate-700 outline-none focus:border-blue-500 transition-all"
+                                            type="text"
+                                            placeholder="e.g. A-101"
+                                            value={planFormData.drawingNumber}
+                                            onChange={e => setPlanFormData({ ...planFormData, drawingNumber: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 font-bold text-slate-700 outline-none focus:border-blue-500 transition-all text-sm"
                                         />
                                     </div>
-                                    <div className="flex items-end pb-4">
-                                        <label className="flex items-center gap-3 cursor-pointer">
-                                            <input
-                                                type="checkbox"
-                                                checked={newUpdate.isVisibleToClient}
-                                                onChange={e => setNewUpdate({ ...newUpdate, isVisibleToClient: e.target.checked })}
-                                                className="w-5 h-5 rounded-lg border-slate-300 text-blue-600 focus:ring-blue-500"
-                                            />
-                                            <span className="text-sm font-bold text-slate-600">Visible to Client</span>
-                                        </label>
+                                    <div>
+                                        <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Discipline / Category</label>
+                                        <select
+                                            value={planFormData.category}
+                                            onChange={e => setPlanFormData({ ...planFormData, category: e.target.value })}
+                                            className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 font-bold text-slate-700 outline-none focus:border-blue-500 transition-all text-sm"
+                                        >
+                                            <option value="architectural">Architectural</option>
+                                            <option value="structural">Structural</option>
+                                            <option value="electrical">Electrical</option>
+                                            <option value="plumbing">Plumbing</option>
+                                            <option value="mechanical">Mechanical</option>
+                                            <option value="landscape">Landscape</option>
+                                            <option value="general">General</option>
+                                        </select>
                                     </div>
                                 </div>
 
-                                <div className="space-y-3">
-                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest block">Attachments (Max 5)</label>
-                                    <div className="grid grid-cols-4 gap-3">
-                                        {newUpdate.images.map((img, idx) => (
-                                            <div key={idx} className="relative aspect-square rounded-2xl overflow-hidden border border-slate-200 group">
-                                                <img src={URL.createObjectURL(img)} alt="Preview" className="w-full h-full object-cover" />
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setNewUpdate({
-                                                        ...newUpdate,
-                                                        images: newUpdate.images.filter((_, i) => i !== idx)
-                                                    })}
-                                                    className="absolute top-1 right-1 p-1 bg-white/90 rounded-lg text-red-500 opacity-0 group-hover:opacity-100 transition-all border border-slate-100"
-                                                >
-                                                    <X size={12} />
-                                                </button>
+                                <div>
+                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5 block">Plan File (PDF) *</label>
+                                    <div className="border-2 border-dashed border-slate-200 hover:border-blue-400 rounded-2xl p-6 text-center bg-slate-50 relative cursor-pointer transition">
+                                        <input
+                                            type="file"
+                                            required
+                                            accept=".pdf,application/pdf"
+                                            onChange={e => {
+                                                const file = e.target.files?.[0];
+                                                if (file) setPlanFormData({ ...planFormData, file });
+                                            }}
+                                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                        />
+                                        <Upload className="mx-auto text-blue-500 mb-2" size={28} />
+                                        {planFormData.file ? (
+                                            <div>
+                                                <p className="text-sm font-bold text-blue-600 truncate">{planFormData.file.name}</p>
+                                                <p className="text-[10px] font-bold text-slate-400 mt-1">{(planFormData.file.size / (1024 * 1024)).toFixed(2)} MB</p>
                                             </div>
-                                        ))}
-                                        {newUpdate.images.length < 5 && (
-                                            <label className="relative aspect-square rounded-2xl border-2 border-dashed border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 cursor-pointer transition-all flex flex-col items-center justify-center gap-1 group">
-                                                <input
-                                                    type="file"
-                                                    multiple
-                                                    accept="image/*"
-                                                    onChange={(e) => {
-                                                        if (e.target.files) {
-                                                            const files = Array.from(e.target.files);
-                                                            const totalFiles = [...newUpdate.images, ...files].slice(0, 5);
-                                                            setNewUpdate({ ...newUpdate, images: totalFiles });
-                                                        }
-                                                    }}
-                                                    className="hidden"
-                                                />
-                                                <ImageIcon size={20} className="text-slate-400 group-hover:text-blue-500 transition-colors" />
-                                                <span className="text-[8px] font-black text-slate-400 group-hover:text-blue-600 uppercase">Add Photo</span>
-                                            </label>
+                                        ) : (
+                                            <div>
+                                                <p className="text-xs font-bold text-slate-600">Click or drag & drop PDF here</p>
+                                                <p className="text-[10px] font-bold text-slate-400 mt-1">Supports PDF up to 25MB</p>
+                                            </div>
                                         )}
                                     </div>
                                 </div>
 
-                                <div className="flex gap-4 pt-4">
+                                <div className="flex gap-3 pt-3">
                                     <button
                                         type="button"
-                                        onClick={() => setIsPostingUpdate(false)}
-                                        className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-500 py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all"
+                                        onClick={() => setIsUploadPlanOpen(false)}
+                                        className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition"
                                     >
                                         Cancel
                                     </button>
                                     <button
                                         type="submit"
-                                        disabled={isSubmittingUpdate}
-                                        className="flex-3 bg-blue-600 hover:bg-blue-500 text-white py-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-xl shadow-blue-200 flex items-center justify-center gap-2"
+                                        disabled={planUploading || !planFormData.file}
+                                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-2xl font-black text-xs uppercase tracking-widest transition shadow-lg shadow-blue-200 flex items-center justify-center gap-2 disabled:opacity-50"
                                     >
-                                        {isSubmittingUpdate ? <Loader size={16} className="animate-spin" /> : 'Post Update'}
+                                        {planUploading ? <Loader size={16} className="animate-spin" /> : 'Upload Plan'}
                                     </button>
                                 </div>
                             </form>
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* Plan PDF Viewer & Annotation Modal */}
+            {isFullViewerOpen && selectedDrawing && selectedVersion && (
+                <DrawingViewer
+                    drawing={selectedDrawing}
+                    version={selectedVersion}
+                    onClose={() => {
+                        setIsFullViewerOpen(false);
+                        fetchProjectPlans();
+                    }}
+                />
             )}
 
             {/* ── Tasks Tab ── */}

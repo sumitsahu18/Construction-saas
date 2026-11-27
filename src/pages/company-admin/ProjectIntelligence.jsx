@@ -36,6 +36,26 @@ import logo from '../../assets/images/Logo.png';
 const ProjectIntelligence = () => {
     const [projects, setProjects] = useState([]);
     const [selectedProjectId, setSelectedProjectId] = useState('');
+
+    const formatSafeDate = (dateString, options) => {
+        if (!dateString) return '';
+        try {
+            if (typeof dateString === 'string') {
+                const datePart = dateString.split('T')[0];
+                const parts = datePart.split('-');
+                if (parts.length === 3) {
+                    const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                    if (!isNaN(dateObj.getTime())) {
+                        return dateObj.toLocaleDateString(undefined, options);
+                    }
+                }
+            }
+            const d = new Date(dateString);
+            return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, options);
+        } catch (e) {
+            return '';
+        }
+    };
     const [selectedJobId, setSelectedJobId] = useState(null);
     const [loading, setLoading] = useState(false);
     const [reportData, setReportData] = useState(null);
@@ -638,7 +658,7 @@ const ProjectIntelligence = () => {
                                             {project.recentDailyLogs?.map((log, i) => (
                                                 <tr key={i} className="group hover:bg-slate-50/50 transition-all">
                                                     <td className="py-8 pr-6">
-                                                        <p className="font-bold text-slate-900 text-sm mb-1">{new Date(log.date).toLocaleDateString()}</p>
+                                                        <p className="font-bold text-slate-900 text-sm mb-1">{formatSafeDate(log.date)}</p>
                                                         <p className="text-[10px] font-semibold text-slate-500 uppercase leading-none">Record Entry</p>
                                                     </td>
                                                     <td className="py-8 px-6">

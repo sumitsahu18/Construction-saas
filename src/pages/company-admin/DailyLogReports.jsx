@@ -25,6 +25,26 @@ const DailyLogReports = () => {
     });
     const [filters, setFilters] = useState({ projectId: '', from: '', to: '' });
 
+    const formatSafeDate = (dateString, options) => {
+        if (!dateString) return '';
+        try {
+            if (typeof dateString === 'string') {
+                const datePart = dateString.split('T')[0];
+                const parts = datePart.split('-');
+                if (parts.length === 3) {
+                    const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                    if (!isNaN(dateObj.getTime())) {
+                        return dateObj.toLocaleDateString(undefined, options);
+                    }
+                }
+            }
+            const d = new Date(dateString);
+            return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, options);
+        } catch (e) {
+            return '';
+        }
+    };
+
     const fetchData = async () => {
         try {
             setLoading(true);
@@ -46,7 +66,7 @@ const DailyLogReports = () => {
     const handleExportExcel = () => {
         try {
             const wsData = reportData.logs.map(log => ({
-                Date: new Date(log.date).toLocaleDateString(),
+                Date: formatSafeDate(log.date),
                 // Weather: log.weather?.status || 'N/A',
                 // Temperature: log.weather?.temperature || 'N/A',
                 'Work Performed': log.workPerformed || '',
@@ -123,7 +143,7 @@ const DailyLogReports = () => {
 
             // ── Detailed Logs Table ────────────────────────────────
             const tableBody = reportData.logs.map(log => [
-                new Date(log.date).toLocaleDateString('en-GB', {
+                formatSafeDate(log.date, {
                     day: '2-digit', month: 'short', year: 'numeric'
                 }),
                 // `${log.weather?.status || 'N/A'} (${log.weather?.temperature || '--'}F)`,
@@ -441,10 +461,10 @@ const DailyLogReports = () => {
                                 <tr key={idx} className="hover:bg-slate-50/50 transition-colors">
                                     <td className="px-8 py-5">
                                         <p className="text-sm font-black text-slate-900 leading-none">
-                                            {new Date(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                                            {formatSafeDate(log.date, { month: 'short', day: 'numeric', year: 'numeric' })}
                                         </p>
                                         <p className="text-[10px] font-bold text-slate-400 uppercase mt-1">
-                                            {new Date(log.date).toLocaleDateString(undefined, { weekday: 'short' })}
+                                            {formatSafeDate(log.date, { weekday: 'short' })}
                                         </p>
                                     </td>
                                     {/* <td className="px-8 py-5">

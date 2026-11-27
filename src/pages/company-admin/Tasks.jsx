@@ -654,8 +654,7 @@ const QuickAddSubTask = ({ taskId, onSave, team, isSubmitting }) => {
                             <option value="">Any Role</option>
                             <option value="WORKER">Worker</option>
                             <option value="FOREMAN">Foreman</option>
-                            <option value="SUBCONTRACTOR">Subcontractor</option>
-                            {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
+                                                        {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
                                 <option value="PM">Project Manager</option>
                             )}
                         </select>
@@ -921,8 +920,7 @@ const SubTaskTableRow = ({ subTask, depth, allSubTasks, taskId, team, canManage,
                                 <option value="">Any Role</option>
                                 <option value="WORKER">Worker</option>
                                 <option value="FOREMAN">Foreman</option>
-                                <option value="SUBCONTRACTOR">Subcontractor</option>
-                                {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
+                                                                {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
                                     <option value="PM">Project Manager</option>
                                 )}
                             </select>
@@ -1116,8 +1114,7 @@ const SubTaskTableRow = ({ subTask, depth, allSubTasks, taskId, team, canManage,
                                     <option value="">Any Role</option>
                                     <option value="WORKER">Worker</option>
                                     <option value="FOREMAN">Foreman</option>
-                                    <option value="SUBCONTRACTOR">Subcontractor</option>
-                                    {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
+                                                                        {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
                                         <option value="PM">Project Manager</option>
                                     )}
                                 </select>
@@ -1272,8 +1269,7 @@ const SubTaskTreeNode = ({ node, allSubTasks, depth = 0, taskId, team, canManage
                                 <option value="">Any Role</option>
                                 <option value="WORKER">Worker</option>
                                 <option value="FOREMAN">Foreman</option>
-                                <option value="SUBCONTRACTOR">Subcontractor</option>
-                                {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
+                                                                {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
                                     <option value="PM">Project Manager</option>
                                 )}
                             </select>
@@ -1413,8 +1409,7 @@ const SubTaskTreeNode = ({ node, allSubTasks, depth = 0, taskId, team, canManage
                             <option value="">Any Role</option>
                             <option value="WORKER">Worker</option>
                             <option value="FOREMAN">Foreman</option>
-                            <option value="SUBCONTRACTOR">Subcontractor</option>
-                            {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
+                                                        {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
                                 <option value="PM">Project Manager</option>
                             )}
                         </select>
@@ -2020,7 +2015,7 @@ const Tasks = () => {
             }
             
             setTeam((usersRes.data || []).filter(u =>
-                ['WORKER', 'FOREMAN', 'SUBCONTRACTOR', 'PM'].includes(u.role)
+                ['WORKER', 'FOREMAN', 'PM'].includes(u.role)
             ));
         } catch (error) {
             console.error('Error fetching dropdown data:', error);
@@ -2049,8 +2044,8 @@ const Tasks = () => {
     const availableTeam = useMemo(() => {
         let list = team;
         if (user?.role === 'PM') {
-            list = list.filter(u => ['PM', 'FOREMAN', 'SUBCONTRACTOR', 'WORKER'].includes(u.role));
-        } else if (['FOREMAN', 'SUBCONTRACTOR'].includes(user?.role)) {
+            list = list.filter(u => ['PM', 'FOREMAN', 'WORKER'].includes(u.role));
+        } else if (['FOREMAN'].includes(user?.role)) {
             list = list.filter(u => u.role === 'WORKER');
         }
         return list;
@@ -2840,8 +2835,7 @@ const Tasks = () => {
                             <option value="">All Roles</option>
                             <option value="WORKER">Worker</option>
                             <option value="FOREMAN">Foreman</option>
-                            <option value="SUBCONTRACTOR">Subcontractor</option>
-                            <option value="PM">Project Manager</option>
+                                                        <option value="PM">Project Manager</option>
                         </select>
                         <select value={filterProject} onChange={e => handleProjectFilterChange(e.target.value)} className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-blue-500">
                             <option value="">{['FOREMAN', 'WORKER', 'SUBCONTRACTOR'].includes(user?.role) ? 'All Jobs' : 'All Projects'}</option>
@@ -3134,14 +3128,13 @@ const Tasks = () => {
                                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-800 outline-none focus:border-blue-500 appearance-none text-sm"
                             >
                                 <option value="">Any Role</option>
-                                {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role) || ['FOREMAN', 'SUBCONTRACTOR'].includes(user?.role)) && (
+                                {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role) || ['FOREMAN'].includes(user?.role)) && (
                                     <option value="WORKER">Worker</option>
                                 )}
                                 {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
                                     <>
                                         <option value="FOREMAN">Foreman</option>
-                                        <option value="SUBCONTRACTOR">Subcontractor</option>
-                                    </>
+                                                                            </>
                                 )}
                                 {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
                                     <option value="PM">Project Manager</option>
@@ -3376,8 +3369,7 @@ const Tasks = () => {
                                                 <option value="">Any Role</option>
                                                 <option value="WORKER">Worker</option>
                                                 <option value="FOREMAN">Foreman</option>
-                                                <option value="SUBCONTRACTOR">Subcontractor</option>
-                                                {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
+                                                                                                {(!user?.role || ['COMPANY_OWNER', 'SUPER_ADMIN', 'PM'].includes(user?.role)) && (
                                                     <option value="PM">Project Manager</option>
                                                 )}
                                             </select>
@@ -3511,8 +3503,7 @@ const Tasks = () => {
                                     <option value="FOREMAN">Foreman</option>
                                     <option value="PM">PM</option>
                                     <option value="WORKER">Worker</option>
-                                    <option value="SUBCONTRACTOR">Subcontractor</option>
-                                    <option value="OTHER">Other</option>
+                                                                        <option value="OTHER">Other</option>
                                 </select>
                                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={14} />
                             </div>

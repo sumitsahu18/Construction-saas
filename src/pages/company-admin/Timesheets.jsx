@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import WorkerPunch from './WorkerPunch';
+import CrewClock from './CrewClock';
 import {
     Clock, MapPin, CheckCircle, XCircle, Search, Filter,
     Download, FileText, User, Calendar, Loader, MoreHorizontal,
@@ -28,7 +31,29 @@ const Timesheets = () => {
     const isRestrictedRole = user?.role === 'WORKER' || user?.role === 'SUBCONTRACTOR' || user?.role === 'FOREMAN';
     const isAdminOrPM = user?.role === 'SUPER_ADMIN' || user?.role === 'COMPANY_OWNER' || user?.role === 'PM';
 
-    const [activeTab, setActiveTab] = useState('logs');
+    const [searchParams, setSearchParams] = useSearchParams();
+    const initialTab = searchParams.get('tab') || 'logs';
+    const [activeTab, setActiveTab] = useState(initialTab);
+
+    useEffect(() => {
+        const tabParam = searchParams.get('tab');
+        if (tabParam && tabParam !== activeTab) {
+            setActiveTab(tabParam);
+        }
+    }, [searchParams]);
+
+    const handleTabChange = (newTab) => {
+        setActiveTab(newTab);
+        setSearchParams(prev => {
+            const next = new URLSearchParams(prev);
+            if (newTab === 'logs') {
+                next.delete('tab');
+            } else {
+                next.set('tab', newTab);
+            }
+            return next;
+        });
+    };
     const [corrections, setCorrections] = useState([]);
     const [isCorrectionLoading, setIsCorrectionLoading] = useState(false);
     const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -451,19 +476,33 @@ const Timesheets = () => {
                 />
             </div>
 
-            {/* Dashboard Sub-Header / Tabs */}
-            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-                {isAdminOrPM && (
-                    <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-full md:w-auto">
+            {/* Dashboard Sub-Header / Unified Timesheet Tabs */}
+            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200 w-full md:w-auto overflow-x-auto no-scrollbar">
+                    <button
+                        onClick={() => handleTabChange('clock')}
+                        className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${activeTab === 'clock' ? 'bg-white text-blue-600 shadow-md border border-slate-100' : 'text-slate-400 hover:text-slate-600'}`}
+                    >
+                        My Clock
+                    </button>
+                    {(isAdminOrPM || user?.role === 'FOREMAN') && (
                         <button
-                            onClick={() => setActiveTab('logs')}
-                            className={`flex-1 md:flex-none px-8 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${activeTab === 'logs' ? 'bg-white text-blue-600 shadow-md border border-slate-100' : 'text-slate-400 hover:text-slate-600'}`}
+                            onClick={() => handleTabChange('crew')}
+                            className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${activeTab === 'crew' ? 'bg-white text-blue-600 shadow-md border border-slate-100' : 'text-slate-400 hover:text-slate-600'}`}
                         >
-                            Time Logs
+                            Crew Clock
                         </button>
+                    )}
+                    <button
+                        onClick={() => handleTabChange('logs')}
+                        className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all ${activeTab === 'logs' ? 'bg-white text-blue-600 shadow-md border border-slate-100' : 'text-slate-400 hover:text-slate-600'}`}
+                    >
+                        Time Logs
+                    </button>
+                    {isAdminOrPM && (
                         <button
-                            onClick={() => setActiveTab('corrections')}
-                            className={`flex-1 md:flex-none px-8 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all relative ${activeTab === 'corrections' ? 'bg-white text-orange-600 shadow-md border border-slate-100' : 'text-slate-400 hover:text-slate-600'}`}
+                            onClick={() => handleTabChange('corrections')}
+                            className={`flex-1 md:flex-none px-6 py-2.5 rounded-xl font-black text-xs uppercase tracking-widest transition-all relative ${activeTab === 'corrections' ? 'bg-white text-orange-600 shadow-md border border-slate-100' : 'text-slate-400 hover:text-slate-600'}`}
                         >
                             Corrections
                             {corrections.filter(c => c.status === 'pending').length > 0 && (
@@ -475,8 +514,8 @@ const Timesheets = () => {
                                 </span>
                             )}
                         </button>
-                    </div>
-                )}
+                    )}
+                </div>
 
                 {activeTab === 'logs' && (
                     <div className="bg-white p-4 rounded-3xl shadow-sm border border-slate-200/60 flex flex-col md:flex-row gap-4 items-center flex-1 w-full">
@@ -582,7 +621,19 @@ const Timesheets = () => {
             </div>
 
             {/* Main Content Area */}
-            {activeTab === 'logs' ? (
+            {activeTab === 'clock' && (
+                <div className="pt-2">
+                    <WorkerPunch />
+                </div>
+            )}
+
+            {activeTab === 'crew' && (
+                <div className="pt-2">
+                    <CrewClock />
+                </div>
+            )}
+
+            {activeTab === 'logs' && (
                 <div className="bg-white rounded-[40px] shadow-sm border border-slate-200/60 overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
@@ -755,7 +806,9 @@ const Timesheets = () => {
                         </table>
                     </div>
                 </div>
-            ) : (
+            )}
+
+            {activeTab === 'corrections' && (
                 <div className="bg-white rounded-[40px] shadow-sm border border-slate-200/60 overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">

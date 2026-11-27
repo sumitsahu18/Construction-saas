@@ -184,44 +184,14 @@ const CompanyAdminLayout = () => {
 
   const menuGroups = [
     {
-      title: 'Core Management',
+      title: 'Navigation',
       items: [
         { icon: LayoutDashboard, label: 'Dashboard', path: '/company-admin', permission: 'VIEW_DASHBOARD' },
-        { icon: Briefcase, label: 'Projects/Jobs', path: '/company-admin/projects', permission: 'VIEW_PROJECTS' },
+        { icon: Briefcase, label: 'Projects', path: '/company-admin/projects', permission: 'VIEW_PROJECTS' },
         { icon: ClipboardList, label: 'Tasks', path: '/company-admin/tasks', permission: 'VIEW_TASKS', badge: taskCount },
-        { icon: MessageSquare, label: 'Chat', path: '/company-admin/chat', permission: 'VIEW_CHAT', badge: chatUnreadCount },
-      ]
-    },
-    {
-      title: 'Field Operations',
-      items: [
-        { icon: Clock, label: 'My Clock', path: '/company-admin/clock', permission: 'CLOCK_IN_OUT' },
-        { icon: Users, label: 'Clock In Crew', path: '/company-admin/crew-clock', permission: 'CLOCK_IN_CREW' },
         { icon: Clock, label: 'Timesheets', path: '/company-admin/timesheets', permission: 'VIEW_TIMESHEETS' },
-        { icon: FileText, label: 'Daily Logs', path: '/company-admin/daily-logs', permission: 'VIEW_DAILY_LOGS' },
-        { icon: Users, label: 'Trade Management', path: '/company-admin/trades', permission: 'VIEW_DAILY_LOGS' },
-        { icon: AlertCircle, label: 'Issues', path: '/company-admin/issues', permission: 'VIEW_ISSUES', badge: issueCount > 0 ? issueCount : null },
-        { icon: MapPin, label: 'GPS Tracking', path: '/company-admin/gps', permission: 'VIEW_GPS' },
-      ]
-    },
-    {
-      title: 'Documentation',
-      items: [
-        { icon: PenTool, label: 'Drawings', path: '/company-admin/drawings', permission: 'VIEW_DRAWINGS' },
-        { icon: Camera, label: 'Photos', path: '/company-admin/photos', permission: 'VIEW_PHOTOS' },
-        { icon: Wrench, label: 'Equipment', path: '/company-admin/equipment', permission: 'VIEW_EQUIPMENT' },
-        { icon: FileQuestion, label: 'RFIs', path: '/company-admin/rfi', permission: 'VIEW_RFI' },
-      ]
-    },
-    {
-      title: 'Finance & Admin',
-      items: [
-        { icon: DollarSign, label: 'Payroll', path: '/company-admin/payroll', permission: 'VIEW_PAYROLL' },
-        { icon: ClipboardList, label: 'Purchase Orders', path: '/company-admin/purchase-orders', permission: 'VIEW_PO', badge: poCount > 0 ? poCount : null },
-        { icon: FileText, label: 'Invoices', path: '/company-admin/invoices', permission: 'VIEW_INVOICES' },
-        { icon: BarChart2, label: 'Reports', path: '/company-admin/project-intel', permission: 'VIEW_REPORTS' },
-        // { icon: Activity
-        // , label: 'Reports', path: '/company-admin/reports', permission: 'VIEW_REPORTS' },
+        { icon: PenTool, label: 'Plans', path: '/company-admin/drawings', permission: 'VIEW_DRAWINGS' },
+        { icon: MessageSquare, label: 'Team Chat', path: '/company-admin/chat', permission: 'VIEW_CHAT', badge: chatUnreadCount },
         { icon: Users, label: 'Team', path: '/company-admin/team', permission: 'VIEW_TEAM' },
         { icon: Settings, label: 'Settings', path: '/company-admin/settings', permission: 'ACCESS_SETTINGS' },
       ]
@@ -232,9 +202,8 @@ const CompanyAdminLayout = () => {
     return menuGroups.map(group => ({
       ...group,
       items: group.items.filter(item => {
-        // Self clock-in ("My Clock") is available to EVERY role — the backend allows
-        // self clock-in for all authenticated users regardless of CLOCK_IN_* permissions.
-        if (item.label === 'My Clock') return true;
+        // Universal pages accessible to all company team members
+        if (['Dashboard', 'Timesheets', 'Team Chat'].includes(item.label)) return true;
         if (user?.role === 'COMPANY_OWNER') {
           return true;
         }
@@ -386,7 +355,7 @@ const CompanyAdminLayout = () => {
               {isJobSelectorOpen && (
                 <div className="absolute top-full left-0 mt-2 w-full bg-white border border-slate-200 rounded-xl shadow-xl py-2 z-50 animate-fade-in max-h-64 overflow-y-auto custom-scrollbar">
                   <div className="px-4 py-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest border-b border-slate-50 mb-1">
-                    {['FOREMAN', 'WORKER', 'SUBCONTRACTOR'].includes(user?.role) ? 'Active Jobs' : 'Active Projects'}
+                    {['FOREMAN', 'WORKER'].includes(user?.role) ? 'Active Jobs' : 'Active Projects'}
                   </div>
                     {projectsList.filter(p => ['active', 'planning', 'on-hold'].includes(p.status)).length > 0 ? (
                       projectsList.filter(p => ['active', 'planning', 'on-hold'].includes(p.status)).map((project) => {
@@ -425,10 +394,10 @@ const CompanyAdminLayout = () => {
                       })
                     ) : (
                     <div className="px-4 py-3 text-xs text-slate-400 font-bold italic">
-                      No {['FOREMAN', 'WORKER', 'SUBCONTRACTOR'].includes(user?.role) ? 'jobs' : 'projects'} found
+                      No {['FOREMAN', 'WORKER'].includes(user?.role) ? 'jobs' : 'projects'} found
                     </div>
                   )}
-                  {!['FOREMAN', 'WORKER', 'SUBCONTRACTOR'].includes(user?.role) && (
+                  {!['FOREMAN', 'WORKER'].includes(user?.role) && (
                     <div className="p-2 mt-1">
                       <button
                         onClick={() => { navigate('/company-admin/projects'); setIsJobSelectorOpen(false); }}
@@ -455,7 +424,7 @@ const CompanyAdminLayout = () => {
             {/* Live self clock-in timer — persists across pages while clocked in */}
             {isClockedIn && (
               <button
-                onClick={() => navigate('/company-admin/clock')}
+                onClick={() => navigate('/company-admin/timesheets?tab=clock')}
                 title="You are clocked in — view time clock"
                 className="flex items-center gap-2 bg-emerald-50 border border-emerald-100 text-emerald-700 px-3 py-1.5 rounded-lg hover:bg-emerald-100 transition-all"
               >
@@ -607,7 +576,7 @@ const CompanyAdminLayout = () => {
                   <p className="text-sm font-bold text-slate-900 leading-tight">
                     {user?.fullName || ''}
                   </p>
-                  <p className={`text-[10px] font-bold uppercase tracking-widest ${user?.role === 'SUBCONTRACTOR' ? 'text-orange-500' :
+                  <p className={`text-[10px] font-bold uppercase tracking-widest ${
                     user?.role === 'WORKER' ? 'text-emerald-500' :
                       user?.role === 'FOREMAN' ? 'text-blue-500' :
                         user?.role === 'PM' ? 'text-violet-500' :

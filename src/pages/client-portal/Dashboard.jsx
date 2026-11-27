@@ -36,6 +36,27 @@ const ClientPortalDashboard = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [loading, setLoading] = useState(true);
+
+  const formatSafeDate = (dateString, options) => {
+    if (!dateString) return '';
+    try {
+      if (typeof dateString === 'string') {
+        const datePart = dateString.split('T')[0];
+        const parts = datePart.split('-');
+        if (parts.length === 3) {
+          const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          if (!isNaN(dateObj.getTime())) {
+            return dateObj.toLocaleDateString(undefined, options);
+          }
+        }
+      }
+      const d = new Date(dateString);
+      return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, options);
+    } catch (e) {
+      return '';
+    }
+  };
+
   const [data, setData] = useState({
     projects: [],
     invoices: [],
@@ -252,7 +273,7 @@ const ClientPortalDashboard = () => {
                             {log.projectId?.name || 'Site Update'}
                           </h4>
                           <span className="text-[10px] font-black text-slate-400 bg-white px-2 py-1 rounded-lg border border-slate-100 h-fit w-fit uppercase tracking-tighter">
-                            {new Date(log.date).toLocaleDateString()}
+                            {formatSafeDate(log.date)}
                           </span>
                         </div>
                         <p className="text-sm text-slate-500 mt-2 leading-relaxed">{log.workPerformed}</p>

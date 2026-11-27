@@ -21,7 +21,27 @@ const ClientDailyLogs = () => {
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [viewMode, setViewMode] = useState('grid');
-  const { user } = useAuth();
+    const { user } = useAuth();
+
+    const formatSafeDate = (dateString, options) => {
+        if (!dateString) return '';
+        try {
+            if (typeof dateString === 'string') {
+                const datePart = dateString.split('T')[0];
+                const parts = datePart.split('-');
+                if (parts.length === 3) {
+                    const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                    if (!isNaN(dateObj.getTime())) {
+                        return dateObj.toLocaleDateString(undefined, options);
+                    }
+                }
+            }
+            const d = new Date(dateString);
+            return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, options);
+        } catch (e) {
+            return '';
+        }
+    };
 
     useEffect(() => {
         if (!user) return;
@@ -138,7 +158,7 @@ const ClientDailyLogs = () => {
                                             <div className="flex items-center gap-2 text-slate-400 mb-1">
                                                 <Calendar size={14} />
                                                 <span className="text-[10px] font-black uppercase tracking-widest">
-                                                    {new Date(log.date).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}
+                                                    {formatSafeDate(log.date, { weekday: 'long', month: 'short', day: 'numeric' })}
                                                 </span>
                                             </div>
                                             <h3 className="text-lg font-black text-slate-900 tracking-tight leading-none">
@@ -240,10 +260,10 @@ const ClientDailyLogs = () => {
                                     <tr key={log._id} className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors">
                                         <td className="px-6 py-4">
                                             <p className="text-sm font-black text-slate-900 leading-none">
-                                                {new Date(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                {formatSafeDate(log.date, { month: 'short', day: 'numeric', year: 'numeric' })}
                                             </p>
                                             <p className="text-[10px] font-bold text-slate-400 uppercase mt-1">
-                                                {new Date(log.date).toLocaleDateString(undefined, { weekday: 'short' })}
+                                                {formatSafeDate(log.date, { weekday: 'short' })}
                                             </p>
                                         </td>
                                         <td className="px-6 py-4">

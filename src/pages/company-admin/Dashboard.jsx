@@ -742,20 +742,23 @@ const CompanyAdminDashboard = () => {
 
       setLoading(true);
 
-      const getPosition = () => new Promise((resolve, reject) => {
+      const getPosition = () => new Promise((resolve) => {
         if (lastKnownCoords) return resolve(lastKnownCoords);
-        if (!navigator.geolocation) return reject(new Error('Geolocation is not supported.'));
+        if (!navigator.geolocation) return resolve(null);
+
+        const timer = setTimeout(() => resolve(lastKnownCoords || null), 3000);
 
         navigator.geolocation.getCurrentPosition(
-          (pos) => resolve(pos.coords),
-          (err) => {
-            navigator.geolocation.getCurrentPosition(
-              (pos) => resolve(pos.coords),
-              (err2) => reject(err2 || err),
-              { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
-            );
+          (pos) => {
+            clearTimeout(timer);
+            setLastKnownCoords(pos.coords);
+            resolve(pos.coords);
           },
-          { enableHighAccuracy: true, timeout: 5000, maximumAge: 60000 }
+          () => {
+            clearTimeout(timer);
+            resolve(lastKnownCoords || null);
+          },
+          { enableHighAccuracy: false, timeout: 3000, maximumAge: 300000 }
         );
       });
 

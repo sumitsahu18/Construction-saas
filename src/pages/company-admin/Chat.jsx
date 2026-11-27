@@ -309,16 +309,26 @@ const Chat = () => {
                                 setActiveTab('DIRECT');
                             }
                             return;
+                        } else {
+                            localStorage.removeItem(activeRoomStorageKey);
                         }
-                    } catch (e) { }
+                    } catch (e) {
+                        localStorage.removeItem(activeRoomStorageKey);
+                    }
                 }
             }
 
-            if (!activeRoom && fetchedRooms.length > 0) {
-                setActiveRoom(fetchedRooms[0]);
-                if (fetchedRooms[0].roomType === 'DIRECT') {
-                    setActiveTab('DIRECT');
+            if (fetchedRooms.length > 0) {
+                const activeId = String(activeRoom?.id || activeRoom?._id || '');
+                const isValid = activeId && fetchedRooms.some(r => String(r.id || r._id) === activeId);
+                if (!isValid) {
+                    setActiveRoom(fetchedRooms[0]);
+                    if (fetchedRooms[0].roomType === 'DIRECT') {
+                        setActiveTab('DIRECT');
+                    }
                 }
+            } else {
+                setActiveRoom(null);
             }
         } catch (error) {
             console.error('Error fetching chat rooms:', error);
@@ -406,6 +416,10 @@ const Chat = () => {
                 await api.put(`/chat/mark-read/${roomId}`);
             } catch (error) {
                 console.error('Error fetching room messages:', error);
+                if (error.response?.status === 403 || error.response?.status === 404) {
+                    if (activeRoomStorageKey) localStorage.removeItem(activeRoomStorageKey);
+                    fetchRooms();
+                }
             }
         };
         fetchMessages();
@@ -946,6 +960,10 @@ const Chat = () => {
                 failed: true
             } : msg));
             toast.error(error.response?.data?.message || 'Failed to deliver message. Click Retry.');
+            if (error.response?.status === 403 || error.response?.status === 404) {
+                if (activeRoomStorageKey) localStorage.removeItem(activeRoomStorageKey);
+                fetchRooms();
+            }
         }
     };
 

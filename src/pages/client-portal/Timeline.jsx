@@ -6,6 +6,26 @@ const Timeline = () => {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const formatSafeDate = (dateString, options) => {
+    if (!dateString) return '';
+    try {
+      if (typeof dateString === 'string') {
+        const datePart = dateString.split('T')[0];
+        const parts = datePart.split('-');
+        if (parts.length === 3) {
+          const dateObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+          if (!isNaN(dateObj.getTime())) {
+            return dateObj.toLocaleDateString(undefined, options);
+          }
+        }
+      }
+      const d = new Date(dateString);
+      return isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, options);
+    } catch (e) {
+      return '';
+    }
+  };
+
   useEffect(() => {
     const fetchLogs = async () => {
       try {
@@ -46,7 +66,7 @@ const Timeline = () => {
               <div className="flex flex-col md:flex-row md:justify-between md:items-start mb-1">
                 <h3 className="text-lg font-bold text-slate-800">{log.projectId?.name || 'Site Update'}</h3>
                 <span className="text-sm font-medium text-slate-500 bg-slate-100 px-2 py-1 rounded inline-block w-fit mt-1 md:mt-0">
-                  {new Date(log.date).toLocaleDateString()}
+                  {formatSafeDate(log.date)}
                 </span>
               </div>
               <p className="text-slate-600 text-sm mb-2">{log.workPerformed}</p>

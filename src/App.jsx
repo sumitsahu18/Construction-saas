@@ -149,7 +149,7 @@ function App() {
       <Route
         path="/company-admin"
         element={
-          <ProtectedRoute allowedRoles={['COMPANY_OWNER', 'PM', 'FOREMAN', 'WORKER', 'SUBCONTRACTOR']}>
+          <ProtectedRoute allowedRoles={['COMPANY_OWNER', 'PM', 'FOREMAN', 'WORKER']}>
             <CompanyAdminLayout />
           </ProtectedRoute>
         }
@@ -161,87 +161,29 @@ function App() {
         <Route path="projects/:projectId/jobs/:jobId/edit" element={<CreateJob />} />
         <Route path="projects/:projectId/jobs/:jobId/deficiencies" element={<Deficiencies />} />
         <Route path="projects/:projectId/jobs/:jobId" element={<JobDetails />} />
+        <Route path="jobs/:jobId" element={<JobDetails />} />
         <Route path="team" element={<Team />} />
 
         <Route path="schedule" element={<Schedule />} />
         <Route path="photos" element={<Photos />} />
         <Route path="drawings" element={<Drawings />} />
         <Route path="issues" element={<Issues />} />
-        <Route path="estimates" element={<Estimates />} />
         <Route path="chat" element={<Chat />} />
         <Route path="tasks" element={<Tasks />} />
         <Route path="timesheets" element={<Timesheets />} />
-        <Route path="gps" element={<GPS />} />
         <Route path="daily-logs" element={<DailyLogs />} />
-        <Route path="daily-log-reports" element={<DailyLogReports />} />
-        <Route path="invoices" element={<Invoices />} />
-        <Route path="invoices/:id" element={<InvoiceDetail />} />
-        <Route path="purchase-orders" element={<PurchaseOrders />} />
-        <Route path="purchase-orders/new" element={<PurchaseOrderForm />} />
-        <Route path="purchase-orders/edit/:id" element={<PurchaseOrderForm />} />
-        <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
-        <Route path="clients" element={<Clients />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="attendance-reports" element={<AttendanceReports />} />
-        <Route path="payroll" element={<Payroll />} />
-        <Route path="equipment" element={<Equipment />} />
-        <Route path="clock" element={<WorkerPunch />} />
-        <Route path="crew-clock" element={<CrewClock />} />
-        <Route path="trades" element={<TradeManagement />} />
-        <Route path="project-intel" element={<ProjectIntelligence />} />
+        <Route path="clock" element={<Navigate to="/company-admin/timesheets?tab=clock" replace />} />
+        <Route path="crew-clock" element={<Navigate to="/company-admin/timesheets?tab=crew" replace />} />
+        <Route path="attendance-reports" element={<Navigate to="/company-admin/timesheets" replace />} />
+        <Route path="trades" element={<Navigate to="/company-admin/team" replace />} />
+        <Route path="clients" element={<Navigate to="/company-admin/projects" replace />} />
         <Route path="settings" element={<Settings />} />
-
-        {/* RFI Routes */}
-        <Route path="rfi" element={<RFIDashboard />} />
-        <Route path="rfi/list" element={<RFIList />} />
-        <Route path="rfi/create" element={<CreateRFI />} />
-        <Route path="rfi/:id" element={<RFIDetail />} />
 
         <Route path="*" element={<ComingSoon title="Module Not Found" />} />
       </Route>
 
-      {/* Project Team Routes - Deprecated/Merged into Company Admin
-      <Route
-        path="/project-team"
-        element={
-          <ProtectedRoute allowedRoles={['project_manager', 'foreman', 'worker']}>
-            <ProjectTeamLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<ProjectTeamHome />} />
-        <Route path="upload" element={<UploadPage />} />
-        <Route path="tasks" element={<TasksPage />} />
-        <Route path="chat" element={<ProjectTeamChat />} />
-        <Route path="profile" element={<ProjectTeamProfile />} />
-        <Route path="files" element={<ComingSoon title="Project Files" description="Access important project documents on the go." />} />
-      </Route>
-      */}
-
-      {/* Client Portal Routes */}
-      <Route
-        path="/client-portal"
-        element={
-          <ProtectedRoute allowedRoles={['CLIENT']}>
-            <ClientPortalLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<ClientPortalDashboard />} />
-        <Route path="progress/:projectId" element={<ClientWorkProgress />} />
-        <Route path="projects" element={<Projects />} />
-        <Route path="photos" element={<ClientPhotos />} />
-        <Route path="drawings" element={<Drawings />} />
-        <Route path="daily-logs" element={<ClientDailyLogs />} />
-        <Route path="approvals" element={<ClientApprovals />} />
-        <Route path="invoices" element={<ClientInvoices />} />
-        <Route path="messages" element={<Chat />} />
-        {/* Client RFI Routes */}
-        <Route path="rfi" element={<RFIDashboard />} />
-        <Route path="rfi/list" element={<RFIList />} />
-        <Route path="rfi/:id" element={<RFIDetail />} />
-        <Route path="profile" element={<ProjectTeamProfile />} />
-      </Route>
+      {/* Client Portal Routes - Disabled/Redirected to Company Admin */}
+      <Route path="/client-portal/*" element={<Navigate to="/company-admin" replace />} />
 
     </Routes>
     </>
